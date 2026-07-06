@@ -160,17 +160,21 @@ function hasGh() {
 
 // -- phases -----------------------------------------------------------------
 function reset() {
-  // Leave the feature branch, discard its working changes, delete it — so the
-  // next run starts fresh from main. (Committed scaffolding is identical on both
-  // branches, so switching never disturbs it.)
   if (isGit()) {
+    // Git owns restoration of tracked files (gets line endings right). Leave the
+    // feature branch, discard its working changes, delete it, then remove the
+    // untracked feature debris. (Committed scaffolding is identical on main and
+    // the feature branch, so switching never disturbs it.)
     gitOk(["checkout", "-f", MAIN]);
     if (branchExists(BRANCH)) gitOk(["branch", "-D", BRANCH]);
+    rmSync(DOCS, { recursive: true, force: true });
+    rmSync(join(ROOT, CHANGELOG), { force: true });
+  } else {
+    applySources(BEFORE);
+    copy(join(BEFORE, FEATURE_CHANGELOG), join(ROOT, FEATURE_CHANGELOG));
+    rmSync(join(ROOT, CHANGELOG), { force: true });
+    rmSync(DOCS, { recursive: true, force: true });
   }
-  applySources(BEFORE);
-  copy(join(BEFORE, FEATURE_CHANGELOG), join(ROOT, FEATURE_CHANGELOG));
-  rmSync(join(ROOT, CHANGELOG), { force: true });
-  rmSync(DOCS, { recursive: true, force: true });
   console.log(g("✓ reset") + ` — repo is in the BEFORE state; ${b(FEATURE)} is absent.`);
   if (isGit()) bullet(`On branch ${b(MAIN)}, working tree clean.`);
   bullet("The app is a plain task manager — no due dates, no Overdue view.");
