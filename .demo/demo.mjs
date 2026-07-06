@@ -1,0 +1,218 @@
+#!/usr/bin/env node
+// ---------------------------------------------------------------------------
+// nybo live-demo engine for the `task-due-dates` feature.
+//
+// This is the staging engine behind DEMO MODE (see the DEMO MODE block in the
+// project CLAUDE.md). In a demo you type the real nybo slash commands
+// (/nybo-plan, /nybo-run, /nybo-verify, /nybo-curate, /nybo-ship) and the agent
+// runs the matching phase here — instant + deterministic instead of minutes of
+// live agent reasoning. Real nybo-format artifacts are produced; only the
+// deliberation is skipped.
+//
+// You can also drive it directly:
+//   node .demo/demo.mjs reset|plan|run|verify|curate|ship|all|status
+// ---------------------------------------------------------------------------
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const DEMO = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(DEMO, "..");
+const FEATURE = "task-due-dates";
+const TODAY = "2026-07-06"; // demo "today" — matches the seeded overdue date
+
+const BEFORE = join(DEMO, "before");
+const AFTER = join(DEMO, "after");
+const ARTIFACTS = join(DEMO, "artifacts", FEATURE);
+const DOCS = join(ROOT, "docs", FEATURE);
+
+const SOURCE_FILES = [
+  "server.js",
+  "src/api.js",
+  "src/App.jsx",
+  "src/components/NewTaskForm.jsx",
+  "src/components/TaskItem.jsx",
+  "src/components/Sidebar.jsx",
+  "src/styles.css",
+];
+
+const FEATURE_CHANGELOG = "FEATURE_CHANGELOG.md";
+const CHANGELOG = "CHANGELOG.md";
+
+const PLAN_DOCS = [
+  "spec/requirement.md",
+  "spec/spec.md",
+  "feat/00-overview.md",
+  "feat/01-plan-01-server-duedate-field.md",
+  "feat/01-plan-02-frontend-duedate-ui.md",
+  "feat/01-plan-03-styles-duedate.md",
+  "run-plan.json",
+];
+const RUN_DOCS = ["feat/99-progress.md"];
+const VERIFY_DOCS = [
+  "feat/10-verify.md",
+  "evidence/build.log",
+  "evidence/test-results.txt",
+  "evidence/diff-summary.md",
+  "suggestions.md",
+];
+const CURATE_DOCS = ["curate-report.md"];
+
+// -- output helpers ---------------------------------------------------------
+const g = (s) => `\x1b[32m${s}\x1b[0m`;
+const c = (s) => `\x1b[36m${s}\x1b[0m`;
+const b = (s) => `\x1b[1m${s}\x1b[0m`;
+const dim = (s) => `\x1b[2m${s}\x1b[0m`;
+
+function banner(agent, model) {
+  console.log(c(`▶ nybo · ${agent} agent`) + dim(`  (${model})`));
+}
+function bullet(s) {
+  console.log(dim("   • ") + s);
+}
+function gate(phase, next) {
+  console.log(g(`✓ phase gate passed: ${phase}`) + (next ? dim(`   → next: ${next}`) : ""));
+}
+
+// -- fs helpers -------------------------------------------------------------
+function copy(from, to) {
+  mkdirSync(dirname(to), { recursive: true });
+  cpSync(from, to);
+}
+function copyDocs(list) {
+  for (const rel of list) copy(join(ARTIFACTS, rel), join(DOCS, rel));
+}
+function applySources(root) {
+  for (const rel of SOURCE_FILES) copy(join(root, rel), join(ROOT, rel));
+}
+function writeStatus(status, extra = {}) {
+  const lines = [
+    `feature: ${FEATURE}`,
+    `status: ${status}`,
+    `profile: code`,
+    `action_type: ADD`,
+    `created_at: "${TODAY}"`,
+  ];
+  if (extra.curated_at) lines.push(`curated_at: "${extra.curated_at}"`);
+  if (extra.shipped_at) lines.push(`shipped_at: "${extra.shipped_at}"`);
+  lines.push(`compact: true`);
+  lines.push(`notes: Single atomic spec — data model, form, chip, overdue view ship together.`);
+  mkdirSync(DOCS, { recursive: true });
+  writeFileSync(join(DOCS, "status.yaml"), lines.join("\n") + "\n");
+}
+function readStatus() {
+  const p = join(DOCS, "status.yaml");
+  if (!existsSync(p)) return null;
+  const m = readFileSync(p, "utf8").match(/^status:\s*(.+)$/m);
+  return m ? m[1].trim() : "unknown";
+}
+function codeApplied() {
+  return readFileSync(join(ROOT, "server.js"), "utf8").includes("isValidDueDate");
+}
+
+// -- phases -----------------------------------------------------------------
+function reset() {
+  applySources(BEFORE);
+  copy(join(BEFORE, FEATURE_CHANGELOG), join(ROOT, FEATURE_CHANGELOG));
+  rmSync(join(ROOT, CHANGELOG), { force: true });
+  rmSync(DOCS, { recursive: true, force: true });
+  console.log(g("✓ reset") + ` — repo is in the BEFORE state; ${b(FEATURE)} is absent.`);
+  bullet("The app is a plain task manager — no due dates, no Overdue view.");
+}
+
+function plan() {
+  banner("planning", "Opus 4.7");
+  bullet("Read requirement.md → drafted spec, use cases, and 3-task plan (T1 server, T3 styles, T2 frontend).");
+  copyDocs(PLAN_DOCS);
+  writeStatus("planned");
+  bullet(`Wrote ${b("docs/" + FEATURE + "/")}spec/{requirement,spec}.md · feat/00-overview · feat/01-plan-0{1,2,3} · run-plan.json`);
+  bullet("Code untouched — planning only.  status: " + b("planned"));
+  gate("PLAN", "/nybo-run");
+}
+
+function run() {
+  banner("executor", "Sonnet 4.6");
+  bullet("Implemented the run-plan (TDD): T1 server field + validation, T3 chip styles, T2 date input / chip / Overdue view.");
+  applySources(AFTER);
+  copyDocs(RUN_DOCS);
+  writeStatus("in-progress");
+  bullet(`Edited ${SOURCE_FILES.length} files; wrote feat/99-progress.md.`);
+  bullet("Refresh the app: due-date picker, date chips, red overdue seed task, and the Overdue view are live.  status: " + b("in-progress"));
+  gate("RUN", "/nybo-verify");
+}
+
+function verify() {
+  banner("guardian", "Haiku 4.5");
+  bullet("Ran build + syntax check; walked all 8 test cases; captured the diff.");
+  copyDocs(VERIFY_DOCS);
+  writeStatus("pr-ready", { curated_at: TODAY });
+  bullet("Wrote evidence/{build.log,test-results.txt,diff-summary.md} · feat/10-verify.md · suggestions.md");
+  bullet("build: PASS · node --check: PASS · 8/8 manual TCs: PASS.  status: " + b("pr-ready"));
+  gate("VERIFY", "/nybo-curate");
+}
+
+function curate() {
+  banner("curator", "Opus 4.7");
+  bullet("Extracted reusable knowledge from the diff and filed conventions under existing domains.");
+  copyDocs(CURATE_DOCS);
+  writeStatus("curated", { curated_at: TODAY });
+  bullet("Wrote curate-report.md · confirmed api (validators) + frontend (derived state) conventions.");
+  bullet("Follow-ups routed to ROADMAP.  status: " + b("curated"));
+  gate("CURATE", "/nybo-ship");
+}
+
+function ship() {
+  banner("executor", "Sonnet 4.6");
+  bullet("Updated CHANGELOG + feature catalog; marked the spec shipped.");
+  copy(join(AFTER, CHANGELOG), join(ROOT, CHANGELOG));
+  copy(join(AFTER, FEATURE_CHANGELOG), join(ROOT, FEATURE_CHANGELOG));
+  writeStatus("shipped", { curated_at: TODAY, shipped_at: TODAY });
+  bullet("Wrote CHANGELOG.md · updated FEATURE_CHANGELOG.md catalog.  status: " + b("shipped"));
+  bullet(dim("(In a git repo, /nybo-ship also commits, pushes, opens the PR, and watches CI — see runbook.)"));
+  gate("SHIP", null);
+  console.log(g("\n✓ task-due-dates shipped.") + " Feature lifecycle complete.");
+}
+
+function status() {
+  const s = readStatus();
+  const applied = codeApplied();
+  console.log(b(`nybo-demo · ${FEATURE}`));
+  console.log(`  spec status : ${s ? g(s) : dim("(not planned yet)")}`);
+  console.log(`  code applied: ${applied ? g("yes") : dim("no (before state)")}`);
+  const phase = !s ? "reset (before)" : !applied ? "planned" : s;
+  console.log(`  phase       : ${b(phase)}`);
+}
+
+// -- dispatch ---------------------------------------------------------------
+const cmd = process.argv[2] || "status";
+const steps = {
+  reset,
+  plan,
+  run,
+  verify,
+  curate,
+  ship,
+  status,
+  all() {
+    reset();
+    plan();
+    run();
+    verify();
+    curate();
+    ship();
+  },
+};
+
+if (!steps[cmd]) {
+  console.error(`Unknown command: ${cmd}`);
+  console.error("Usage: node .demo/demo.mjs <reset|plan|run|verify|curate|ship|all|status>");
+  process.exit(1);
+}
+steps[cmd]();

@@ -1,0 +1,73 @@
+schemaVersion: '1.1'
+generatedAt: '2026-06-22T22:43:39.522Z'
+suggestions:
+  - id: fs-001
+    title: Core UI layout & routing
+    description: >-
+      Scaffold the express app shell: navigation, routing, and shared layout
+      components.
+    discoveryContext: >-
+      Business outcome: Give users a navigable app structure so they can reach
+      every section without dead ends.
+
+      Who benefits: All users; sets the UX foundation every subsequent screen
+      builds on.
+
+      Constraints & edge cases: Protected routes must redirect unauthenticated
+      users to login. Layout must be responsive for mobile and desktop.
+
+      Scope: App shell, navigation, route definitions, and shared layout
+      components (header, sidebar). Individual page content is out of scope
+      here.
+    category: suggested
+    priority: 1
+    status: pending
+    createdAt: '2026-06-22T22:43:39.522Z'
+    origin: scan
+  - id: fs-002
+    title: REST API layer with error handling
+    description: >-
+      Create the Node.js API foundation: route structure, middleware, and
+      consistent error responses.
+    discoveryContext: >-
+      Business outcome: Provide a reliable, predictable API surface that
+      frontend and external clients can depend on.
+
+      Who benefits: Frontend developers and any future API consumers.
+
+      Constraints & edge cases: All endpoints must return a consistent error
+      shape. Auth middleware must be applied to protected routes. Rate limiting
+      needed on public endpoints.
+
+      Scope: Route structure, auth middleware, validation layer, and error
+      response format. Business-logic endpoints for specific features are out of
+      scope.
+    category: suggested
+    priority: 2
+    status: pending
+    createdAt: '2026-06-22T22:43:39.522Z'
+    origin: scan
+  - id: fs-003
+    title: Task management
+    description: 'Build CRUD operations for Task: Task entity'
+    discoveryContext: >-
+      Business outcome: Allow users to manage Task records so core workflows in
+      an-app-for can function end to end.
+
+      Who benefits: Users who create or interact with Task data as part of their
+      primary workflow.
+
+      Constraints & edge cases: Deletes should be soft where data history
+      matters. List views need pagination. Access should be scoped by user role
+      or ownership.
+
+      Scope: Full CRUD for Task including list, detail, create, edit, and
+      delete. Bulk operations and import/export are out of scope for this
+      feature.
+    category: suggested
+    priority: 3
+    status: pending
+    createdAt: '2026-06-22T22:43:39.522Z'
+    origin: scan
+    sourceEntities:
+      - Task

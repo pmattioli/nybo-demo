@@ -1,0 +1,48 @@
+{
+  "$schema_version": "2",
+  "feature_id": "task-priorities",
+  "tasks": [
+    {
+      "id": "T1",
+      "task_file": "docs/task-priorities/feat/01-plan-01-server-priority-field.md",
+      "files_touched": ["server.js"],
+      "deps": [],
+      "est_minutes": 10,
+      "interfaces_produced": [
+        { "name": "task.priority", "signature": "\"high\" | \"medium\" | \"low\" | null", "kind": "field" }
+      ],
+      "interfaces_consumed": []
+    },
+    {
+      "id": "T3",
+      "task_file": "docs/task-priorities/feat/01-plan-03-styles-priority-badges.md",
+      "files_touched": ["public/styles.css"],
+      "deps": [],
+      "est_minutes": 5,
+      "interfaces_produced": [
+        { "name": ".priority-badge", "signature": "CSS class", "kind": "type" },
+        { "name": ".priority-high", "signature": "CSS class", "kind": "type" },
+        { "name": ".priority-medium", "signature": "CSS class", "kind": "type" },
+        { "name": ".priority-low", "signature": "CSS class", "kind": "type" },
+        { "name": ".priority-unset", "signature": "CSS class", "kind": "type" }
+      ],
+      "interfaces_consumed": []
+    },
+    {
+      "id": "T2",
+      "task_file": "docs/task-priorities/feat/01-plan-02-frontend-badge-sort.md",
+      "files_touched": ["public/app.js", "public/index.html"],
+      "deps": ["T1", "T3"],
+      "est_minutes": 20,
+      "interfaces_produced": [],
+      "interfaces_consumed": [
+        { "from": "T1", "name": "task.priority" },
+        { "from": "T3", "name": ".priority-badge" },
+        { "from": "T3", "name": ".priority-high" },
+        { "from": "T3", "name": ".priority-medium" },
+        { "from": "T3", "name": ".priority-low" },
+        { "from": "T3", "name": ".priority-unset" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+codebaseMap:
+  routes: []
+  services: []
+  components: []
+  featureAreas: []
+  keyDirectories:
+    - path: public
+      purpose: Static assets

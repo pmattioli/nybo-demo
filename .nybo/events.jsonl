@@ -1,0 +1,14 @@
+{"timestamp":"2026-06-22T22:43:39.547Z","type":"project_initialized","actor":"human","details":{"name":"an-app-for","targets":["claude"]}}
+{"timestamp":"2026-06-22T22:55:36.090Z","type":"spec_execution_started","actor":"agent","spec":"task-priorities","details":{"feature":"task-priorities","task_count":3}}
+{"timestamp":"2026-06-22T22:56:09.514Z","type":"task_completed","actor":"agent","spec":"task-priorities","details":{"feature":"task-priorities","task_number":1,"task_title":"Server: Priority Field + Validation"}}
+{"timestamp":"2026-06-22T22:56:12.439Z","type":"task_completed","actor":"agent","spec":"task-priorities","details":{"feature":"task-priorities","task_number":3,"task_title":"Styles: Priority Badge Classes"}}
+{"timestamp":"2026-06-22T22:57:05.090Z","type":"task_completed","actor":"agent","spec":"task-priorities","details":{"feature":"task-priorities","task_number":2,"task_title":"Frontend: Form Selector, Priority Badge, Auto-Sort"}}
+{"timestamp":"2026-06-22T22:58:00.718Z","type":"run_completed","actor":"agent","spec":"task-priorities","details":{"feature":"task-priorities","tasks_done":3,"tasks_blocked":0,"test_count":7,"coverage_pct":null}}
+{"timestamp":"2026-06-22T23:04:02.303Z","type":"memory_patched","actor":"agent","spec":"task-priorities","details":{"feature":"task-priorities","domain":"api","convention":"API-001","patch_type":"new_convention"}}
+{"timestamp":"2026-06-22T23:04:02.304Z","type":"memory_patched","actor":"agent","spec":"task-priorities","details":{"feature":"task-priorities","domain":"frontend","convention":"FE-001","patch_type":"new_convention"}}
+{"timestamp":"2026-06-22T23:04:02.304Z","type":"memory_patched","actor":"agent","spec":"task-priorities","details":{"feature":"task-priorities","domain":"frontend","convention":"FE-002","patch_type":"new_convention"}}
+{"timestamp":"2026-06-22T23:04:02.304Z","type":"memory_patched","actor":"agent","spec":"task-priorities","details":{"feature":"task-priorities","domain":"frontend","convention":"FE-003","patch_type":"new_convention"}}
+{"timestamp":"2026-06-22T23:04:02.304Z","type":"memory_patched","actor":"agent","spec":"task-priorities","details":{"feature":"task-priorities","domain":"frontend","convention":"FE-004","patch_type":"new_convention"}}
+{"timestamp":"2026-06-22T23:04:02.304Z","type":"memory_patched","actor":"agent","spec":"task-priorities","details":{"feature":"task-priorities","target":"AGENTS.md","patch_type":"claude_md_patch","note":"test-runner warning added to End-to-End Checklist"}}
+{"timestamp":"2026-06-22T23:04:02.304Z","type":"status_advanced","actor":"agent","spec":"task-priorities","details":{"spec":"task-priorities","from":"in-review","to":"pr-ready"}}
+{"timestamp":"2026-06-22T23:04:02.304Z","type":"curate_run","actor":"agent","spec":"task-priorities","details":{"spec":"task-priorities","conventions_added":5,"claude_md_patches":1,"domains_created":2}}

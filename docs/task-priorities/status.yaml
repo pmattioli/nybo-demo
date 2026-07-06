@@ -1,0 +1,9 @@
+feature: task-priorities
+status: shipped
+curated_at: "2026-06-22"
+shipped_at: "2026-06-22"
+profile: code
+action_type: ADD
+created_at: "2026-06-22"
+compact: true
+notes: Single atomic spec — all four feature axes (data model, form, badge, sort) are tightly coupled and ship together.

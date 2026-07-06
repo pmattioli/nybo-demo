@@ -1,0 +1,21 @@
+{
+  "name": "nybo-demo",
+  "version": "0.1.0",
+  "description": "Minimal task app — a sandbox target for implementing a feature with nybo.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "vite",
+    "dev:server": "node --watch server.js",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "vite": "^5.4.11"
+  }
+}

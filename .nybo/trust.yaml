@@ -1,0 +1,5 @@
+level: autonomous
+auto_evaluate: false
+promotionHistory: []
+# Set to autonomous for the task-due-dates live demo (silent routing, no per-phase
+# confirmation prompts). Restore to `supervised` after the demo if you prefer gating.

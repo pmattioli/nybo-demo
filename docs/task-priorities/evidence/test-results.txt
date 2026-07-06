@@ -1,0 +1,33 @@
+Test Results — task-priorities — 2026-06-22
+
+All test cases are [MANUAL]. No automated test runner is configured.
+
+Manual verification checklist (to be confirmed in browser/curl):
+
+TC-001 POST creates task with priority
+  → POST /api/tasks { title: "X", priority: "high" } → 201 { priority: "high" }
+  Status: PENDING MANUAL
+
+TC-002 POST defaults priority to null
+  → POST /api/tasks { title: "X" } → 201 { priority: null }
+  Status: PENDING MANUAL
+
+TC-003 PATCH updates priority
+  → PATCH /api/tasks/:id { priority: "low" } → 200 { priority: "low" }
+  Status: PENDING MANUAL
+
+TC-004 PATCH rejects invalid priority
+  → PATCH /api/tasks/:id { priority: "urgent" } → 400
+  Status: PENDING MANUAL
+
+TC-005 Badge visible without interaction
+  → task with priority: "high" shows red "High" pill
+  Status: PENDING MANUAL
+
+TC-006 Badge click cycles priority
+  → click "High" badge → priority "medium", list re-sorts
+  Status: PENDING MANUAL
+
+TC-007 Sort: active before done, high before low
+  → active-High, active-Low, active-unset, done-High renders in that order
+  Status: PENDING MANUAL
