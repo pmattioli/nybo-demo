@@ -182,11 +182,6 @@ function reset() {
 
 function plan() {
   banner("planning", "Opus 4.7");
-  if (isGit() && currentBranch() !== BRANCH) {
-    if (branchExists(BRANCH)) gitOk(["checkout", BRANCH]);
-    else gitOk(["checkout", "-b", BRANCH]);
-    bullet(`Created feature branch ${b(BRANCH)} from ${MAIN}.`);
-  }
   bullet("Read requirement.md → drafted spec, use cases, and 3-task plan (T1 server, T3 styles, T2 frontend).");
   copyDocs(PLAN_DOCS);
   writeStatus("planned");
@@ -197,6 +192,11 @@ function plan() {
 
 function run() {
   banner("executor", "Sonnet 4.6");
+  if (isGit() && currentBranch() !== BRANCH) {
+    if (branchExists(BRANCH)) gitOk(["checkout", BRANCH]);
+    else gitOk(["checkout", "-b", BRANCH]);
+    bullet(`Created feature branch ${b(BRANCH)} from ${MAIN}.`);
+  }
   bullet("Implemented the run-plan (TDD): T1 server field + validation, T3 chip styles, T2 date input / chip / Overdue view.");
   applySources(AFTER);
   copyDocs(RUN_DOCS);
