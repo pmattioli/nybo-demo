@@ -55,7 +55,18 @@ node .demo/demo.mjs reset|plan|run|verify|curate|ship|all|status
    **Overdue** view are live.
 5. `/nybo-verify` → open `docs/task-due-dates/evidence/`.
 6. `/nybo-curate` → open `docs/task-due-dates/curate-report.md`.
-7. `/nybo-ship` → show `CHANGELOG.md` and the updated `FEATURE_CHANGELOG.md`.
+7. `/nybo-ship` → show `CHANGELOG.md` + the updated `FEATURE_CHANGELOG.md`, then
+   `git log --oneline` and `git show --stat` — a **real** commit on the
+   `feat/task-due-dates` branch, plus the printed PR + Quality Report.
+
+## Git flow
+
+This repo **is** a git repo. `/nybo-plan` creates the `feat/task-due-dates` branch;
+`/nybo-ship` makes a real commit there and prints a PR + Quality Report. Because there's
+no remote / `gh` CLI on this machine, the **push + PR-open** step is simulated (the
+commit and diff are real). To demo a real GitHub PR: add a remote (`git remote add
+origin …`) and install `gh` — the ship phase auto-detects both and will push + open the
+PR for real. "reset the demo" returns to `main` and deletes the feature branch.
 
 ## What's in here
 
@@ -68,9 +79,6 @@ node .demo/demo.mjs reset|plan|run|verify|curate|ship|all|status
 
 ## Notes
 
-- **Not a git repo.** `/nybo-ship` here updates the CHANGELOG + catalog only. To also demo
-  a real commit/PR, `git init` + add a remote first, then run real `/nybo-ship` (turn off
-  DEMO MODE for that phase).
 - **Demo "today" is 2026-07-06.** The seed task *"Implement a feature with nybo"* is dated
   `2026-07-03` so it shows overdue immediately after `/nybo-run`.
 - **Reset anytime.** "reset the demo" fully restores the before state (reverts the 7 files,
