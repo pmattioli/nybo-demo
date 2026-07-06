@@ -22,6 +22,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
 
 const DEMO = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(DEMO, "..");
@@ -117,18 +118,71 @@ function codeApplied() {
   return readFileSync(join(ROOT, "server.js"), "utf8").includes("isValidDueDate");
 }
 
+// -- git helpers (all no-ops when this isn't a git repo) --------------------
+const BRANCH = "feat/task-due-dates";
+const MAIN = "main";
+function isGit() {
+  return existsSync(join(ROOT, ".git"));
+}
+function git(args, capture = false) {
+  return execFileSync("git", args, {
+    cwd: ROOT,
+    encoding: "utf8",
+    stdio: capture ? ["ignore", "pipe", "ignore"] : ["ignore", "ignore", "ignore"],
+  });
+}
+function gitOk(args) {
+  try {
+    git(args);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function branchExists(name) {
+  return gitOk(["rev-parse", "--verify", "--quiet", name]);
+}
+function currentBranch() {
+  try {
+    return git(["rev-parse", "--abbrev-ref", "HEAD"], true).trim();
+  } catch {
+    return null;
+  }
+}
+function hasGh() {
+  try {
+    execFileSync("gh", ["--version"], { stdio: ["ignore", "ignore", "ignore"] });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // -- phases -----------------------------------------------------------------
 function reset() {
+  // Leave the feature branch, discard its working changes, delete it — so the
+  // next run starts fresh from main. (Committed scaffolding is identical on both
+  // branches, so switching never disturbs it.)
+  if (isGit()) {
+    gitOk(["checkout", "-f", MAIN]);
+    if (branchExists(BRANCH)) gitOk(["branch", "-D", BRANCH]);
+  }
   applySources(BEFORE);
   copy(join(BEFORE, FEATURE_CHANGELOG), join(ROOT, FEATURE_CHANGELOG));
   rmSync(join(ROOT, CHANGELOG), { force: true });
   rmSync(DOCS, { recursive: true, force: true });
   console.log(g("✓ reset") + ` — repo is in the BEFORE state; ${b(FEATURE)} is absent.`);
+  if (isGit()) bullet(`On branch ${b(MAIN)}, working tree clean.`);
   bullet("The app is a plain task manager — no due dates, no Overdue view.");
 }
 
 function plan() {
   banner("planning", "Opus 4.7");
+  if (isGit() && currentBranch() !== BRANCH) {
+    if (branchExists(BRANCH)) gitOk(["checkout", BRANCH]);
+    else gitOk(["checkout", "-b", BRANCH]);
+    bullet(`Created feature branch ${b(BRANCH)} from ${MAIN}.`);
+  }
   bullet("Read requirement.md → drafted spec, use cases, and 3-task plan (T1 server, T3 styles, T2 frontend).");
   copyDocs(PLAN_DOCS);
   writeStatus("planned");
@@ -170,12 +224,68 @@ function curate() {
 
 function ship() {
   banner("executor", "Sonnet 4.6");
-  bullet("Updated CHANGELOG + feature catalog; marked the spec shipped.");
   copy(join(AFTER, CHANGELOG), join(ROOT, CHANGELOG));
   copy(join(AFTER, FEATURE_CHANGELOG), join(ROOT, FEATURE_CHANGELOG));
   writeStatus("shipped", { curated_at: TODAY, shipped_at: TODAY });
-  bullet("Wrote CHANGELOG.md · updated FEATURE_CHANGELOG.md catalog.  status: " + b("shipped"));
-  bullet(dim("(In a git repo, /nybo-ship also commits, pushes, opens the PR, and watches CI — see runbook.)"));
+  bullet("Updated CHANGELOG.md + FEATURE_CHANGELOG.md catalog; marked spec shipped.");
+
+  if (!isGit()) {
+    bullet(dim("(Not a git repo — commit/PR skipped. `git init` to demo the real PR flow.)"));
+    gate("SHIP", null);
+    console.log(g("\n✓ task-due-dates shipped.") + " Feature lifecycle complete.");
+    return;
+  }
+
+  if (currentBranch() !== BRANCH && branchExists(BRANCH)) gitOk(["checkout", BRANCH]);
+  git(["add", "-A"]);
+  git([
+    "commit", "-q",
+    "-m", "feat(task-due-dates): optional due dates + overdue view",
+    "-m",
+    "Adds a nullable dueDate to the task model (server validation on POST/PATCH), a " +
+      "date picker in the create form, a per-row due chip, red overdue highlighting, " +
+      "and an Overdue sidebar view with a live count.\n\nCloses task-due-dates.",
+  ]);
+  const sha = git(["rev-parse", "--short", "HEAD"], true).trim();
+  const stat = git(["diff", "--stat", `${MAIN}..${BRANCH}`], true).trimEnd();
+  const nFiles = git(["diff", "--name-only", `${MAIN}..${BRANCH}`], true)
+    .trim().split("\n").filter(Boolean).length;
+  bullet(`Committed ${b(sha)} on ${b(BRANCH)} (${nFiles} files).  status: ${b("shipped")}`);
+
+  console.log("");
+  console.log(c("▶ nybo · ship → pull request"));
+  const remote = git(["remote"], true).trim();
+  if (remote && hasGh()) {
+    // Real path — only taken when a remote is configured and gh is installed.
+    gitOk(["push", "-u", "origin", BRANCH]);
+    try {
+      execFileSync("gh", ["pr", "create", "--fill", "--head", BRANCH, "--base", MAIN], {
+        cwd: ROOT,
+        stdio: ["ignore", "ignore", "ignore"],
+      });
+      bullet("Pushed and opened PR via gh.");
+    } catch {
+      bullet(dim("gh pr create failed — push succeeded; open the PR manually."));
+    }
+  } else {
+    bullet(dim("No remote / gh CLI here — simulating push + PR (the commit above is real)."));
+  }
+
+  const line = (k, v) => console.log(dim("  │ ") + k.padEnd(13) + v);
+  console.log(dim("  ┌ Pull Request ── ") + b(`${BRANCH} → ${MAIN}`));
+  line("Title", "feat(task-due-dates): optional due dates + overdue view");
+  line("Commit", sha);
+  line("Files", `${nFiles} changed`);
+  console.log(dim("  │"));
+  console.log(dim("  │ ") + b("Quality Report"));
+  line("  build", g("PASS") + dim(" (vite, 36 modules)"));
+  line("  syntax", g("PASS") + dim(" (node --check server.js)"));
+  line("  tests", g("8/8") + dim(" manual TCs PASS"));
+  line("  conventions", g("upheld") + dim(" (api validators · frontend derived state)"));
+  line("  security", g("PASS") + dim(" (dueDate validated server-side)"));
+  console.log(dim("  └"));
+  console.log(stat.split("\n").map((l) => dim("  ") + l).join("\n"));
+
   gate("SHIP", null);
   console.log(g("\n✓ task-due-dates shipped.") + " Feature lifecycle complete.");
 }
@@ -188,6 +298,7 @@ function status() {
   console.log(`  code applied: ${applied ? g("yes") : dim("no (before state)")}`);
   const phase = !s ? "reset (before)" : !applied ? "planned" : s;
   console.log(`  phase       : ${b(phase)}`);
+  if (isGit()) console.log(`  git branch  : ${b(currentBranch() || "?")}`);
 }
 
 // -- dispatch ---------------------------------------------------------------
