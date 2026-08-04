@@ -118,6 +118,58 @@ function codeApplied() {
   return readFileSync(join(ROOT, "server.js"), "utf8").includes("isValidDueDate");
 }
 
+// -- ROADMAP helpers --------------------------------------------------------
+// Replace the body between a pair of `<!-- nybo:managed:start|end:<name> -->`
+// markers. Idempotent: always overwrites the block with `inner`, so re-running
+// curate never duplicates entries.
+const ROADMAP = join(ROOT, "ROADMAP.md");
+function escapeRe(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function setManagedBlock(text, name, inner) {
+  const start = `<!-- nybo:managed:start:${name} -->`;
+  const end = `<!-- nybo:managed:end:${name} -->`;
+  const re = new RegExp(escapeRe(start) + "[\\s\\S]*?" + escapeRe(end));
+  return text.replace(re, `${start}\n${inner}${end}`);
+}
+// Curate routes the two suggestions.md follow-ups named in curate-report.md
+// into the managed blocks: S006 (CI test gate) → tech-debt, S001 (inline
+// editing) → milestones.
+function routeFollowUpsToRoadmap() {
+  if (!existsSync(ROADMAP)) return false;
+  let text = readFileSync(ROADMAP, "utf8");
+  text = setManagedBlock(
+    text,
+    "tech-debt",
+    "## Tech Debt\n\n" +
+      "- [ ] Add `node:test` so the `dueDate` validation contract is gated in CI. " +
+      "_(task-due-dates · suggestions S006)_\n",
+  );
+  text = setManagedBlock(
+    text,
+    "milestones",
+    "## Milestones\n\n" +
+      "- [ ] Inline due-date editing — PATCH already supports it. " +
+      "_(task-due-dates · suggestions S001)_\n",
+  );
+  writeFileSync(ROADMAP, text);
+  return true;
+}
+// Non-git reset path restores the empty placeholders (git checkout handles the
+// tracked file on the git path).
+function resetRoadmap() {
+  if (!existsSync(ROADMAP)) return;
+  let text = readFileSync(ROADMAP, "utf8");
+  text = setManagedBlock(text, "tech-debt", "## Tech Debt\n\nNo tech debt items recorded.\n");
+  text = setManagedBlock(text, "known-broken", "## Known Broken Areas\n\nNone recorded.\n");
+  text = setManagedBlock(
+    text,
+    "milestones",
+    "## Milestones\n\n_No milestones defined yet. Add to roadmap manually._\n",
+  );
+  writeFileSync(ROADMAP, text);
+}
+
 // -- git helpers (all no-ops when this isn't a git repo) --------------------
 const BRANCH = "feat/task-due-dates";
 const MAIN = "main";
@@ -174,6 +226,7 @@ function reset() {
     copy(join(BEFORE, FEATURE_CHANGELOG), join(ROOT, FEATURE_CHANGELOG));
     rmSync(join(ROOT, CHANGELOG), { force: true });
     rmSync(DOCS, { recursive: true, force: true });
+    resetRoadmap();
   }
   console.log(g("✓ reset") + ` — repo is in the BEFORE state; ${b(FEATURE)} is absent.`);
   if (isGit()) bullet(`On branch ${b(MAIN)}, working tree clean.`);
@@ -222,7 +275,13 @@ function curate() {
   copyDocs(CURATE_DOCS);
   writeStatus("curated", { curated_at: TODAY });
   bullet("Wrote curate-report.md · confirmed api (validators) + frontend (derived state) conventions.");
-  bullet("Follow-ups routed to ROADMAP.  status: " + b("curated"));
+  const routed = routeFollowUpsToRoadmap();
+  bullet(
+    (routed
+      ? "Routed 2 follow-ups to ROADMAP.md (tech-debt: node:test CI gate · milestones: inline due-date editing)."
+      : "No ROADMAP.md found — follow-ups noted in curate-report.md only.") +
+      "  status: " + b("curated"),
+  );
   gate("CURATE", "/nybo-ship");
 }
 
