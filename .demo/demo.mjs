@@ -170,6 +170,68 @@ function resetRoadmap() {
   writeFileSync(ROADMAP, text);
 }
 
+// -- domain memory helpers --------------------------------------------------
+// The two conventions confirmed in curate-report.md, filed into the existing
+// domain files in canonical `- [ID] rule` + metadata-comment shape (matches
+// the schema real nybo validates: id, added, feature, confidence, verified).
+const DOMAIN_CONVENTIONS = [
+  {
+    file: ".nybo/memory/domains/api.md",
+    id: "API-002",
+    rule:
+      "Nullable field validators follow the isValidX(v) shape and treat `undefined` as " +
+      "`null` (see isValidPriority, isValidDueDate). Reuse the same helper across POST and " +
+      "PATCH handlers rather than duplicating the check.",
+    confidence: "high",
+  },
+  {
+    file: ".nybo/memory/domains/frontend.md",
+    id: "FE-005",
+    rule:
+      "Derive time-relative flags (e.g. overdue) on render via a shared helper (isOverdue " +
+      "in App.jsx) instead of persisting them, so they can never go stale.",
+    confidence: "high",
+  },
+];
+// Insert `bullet` at the end of the `## Conventions` section (before the next
+// `## ` heading). Idempotent: keyed on the convention id, so re-running curate
+// never duplicates. Returns count of files actually written.
+function fileMemoryConventions() {
+  let filed = 0;
+  for (const conv of DOMAIN_CONVENTIONS) {
+    const p = join(ROOT, conv.file);
+    if (!existsSync(p)) continue;
+    let text = readFileSync(p, "utf8");
+    if (text.includes(`[${conv.id}]`)) continue; // already filed
+    const bullet =
+      `- [${conv.id}] ${conv.rule}\n` +
+      `<!-- added: ${TODAY} | feature: ${FEATURE} | confidence: ${conv.confidence} | verified: ${TODAY} -->\n`;
+    const re = /(## Conventions\n[\s\S]*?)(\n## )/;
+    if (re.test(text)) {
+      text = text.replace(re, (_m, before, nextHeading) => {
+        return `${before.replace(/\s+$/, "")}\n\n${bullet}${nextHeading}`;
+      });
+    } else {
+      text = text.replace(/(## Conventions\n)/, `$1\n${bullet}`);
+    }
+    writeFileSync(p, text);
+    filed++;
+  }
+  return filed;
+}
+// Non-git reset path strips the filed conventions back out (git checkout
+// handles the tracked files on the git path).
+function resetDomainMemory() {
+  for (const conv of DOMAIN_CONVENTIONS) {
+    const p = join(ROOT, conv.file);
+    if (!existsSync(p)) continue;
+    let text = readFileSync(p, "utf8");
+    const re = new RegExp(`\\n*- \\[${conv.id}\\][\\s\\S]*?-->\\n`);
+    text = text.replace(re, "\n");
+    writeFileSync(p, text);
+  }
+}
+
 // -- git helpers (all no-ops when this isn't a git repo) --------------------
 const BRANCH = "feat/task-due-dates";
 const MAIN = "main";
@@ -227,6 +289,7 @@ function reset() {
     rmSync(join(ROOT, CHANGELOG), { force: true });
     rmSync(DOCS, { recursive: true, force: true });
     resetRoadmap();
+    resetDomainMemory();
   }
   console.log(g("✓ reset") + ` — repo is in the BEFORE state; ${b(FEATURE)} is absent.`);
   if (isGit()) bullet(`On branch ${b(MAIN)}, working tree clean.`);
@@ -271,10 +334,16 @@ function verify() {
 
 function curate() {
   banner("curator", "Opus 4.7");
-  bullet("Extracted reusable knowledge from the diff and filed conventions under existing domains.");
+  bullet("Extracted reusable knowledge from the diff.");
   copyDocs(CURATE_DOCS);
   writeStatus("curated", { curated_at: TODAY });
-  bullet("Wrote curate-report.md · confirmed api (validators) + frontend (derived state) conventions.");
+  bullet("Wrote curate-report.md.");
+  const filed = fileMemoryConventions();
+  bullet(
+    filed > 0
+      ? `Filed ${filed} conventions into domain memory (api.md → API-002 · frontend.md → FE-005).`
+      : "Conventions already in domain memory — no change.",
+  );
   const routed = routeFollowUpsToRoadmap();
   bullet(
     (routed
