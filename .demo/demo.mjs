@@ -201,21 +201,27 @@ function fileMemoryConventions() {
   for (const conv of DOMAIN_CONVENTIONS) {
     const p = join(ROOT, conv.file);
     if (!existsSync(p)) continue;
-    let text = readFileSync(p, "utf8");
-    if (text.includes(`[${conv.id}]`)) continue; // already filed
+    const orig = readFileSync(p, "utf8");
+    if (orig.includes(`[${conv.id}]`)) continue; // already filed
+    // Match the file's own line ending (git may check these out as CRLF on Windows).
+    const nl = orig.includes("\r\n") ? "\r\n" : "\n";
     const bullet =
-      `- [${conv.id}] ${conv.rule}\n` +
-      `<!-- added: ${TODAY} | feature: ${FEATURE} | confidence: ${conv.confidence} | verified: ${TODAY} -->\n`;
-    const re = /(## Conventions\n[\s\S]*?)(\n## )/;
-    if (re.test(text)) {
-      text = text.replace(re, (_m, before, nextHeading) => {
-        return `${before.replace(/\s+$/, "")}\n\n${bullet}${nextHeading}`;
+      `- [${conv.id}] ${conv.rule}${nl}` +
+      `<!-- added: ${TODAY} | feature: ${FEATURE} | confidence: ${conv.confidence} | verified: ${TODAY} -->${nl}`;
+    // Insert at the end of the `## Conventions` section, before the next `## `.
+    const re = /(## Conventions(?:\r?\n)[\s\S]*?)(\r?\n## )/;
+    let out;
+    if (re.test(orig)) {
+      out = orig.replace(re, (_m, before, nextHeading) => {
+        return `${before.replace(/\s+$/, "")}${nl}${nl}${bullet}${nextHeading}`;
       });
     } else {
-      text = text.replace(/(## Conventions\n)/, `$1\n${bullet}`);
+      out = orig.replace(/(## Conventions\r?\n)/, `$1${nl}${bullet}`);
     }
-    writeFileSync(p, text);
-    filed++;
+    if (out !== orig) {
+      writeFileSync(p, out);
+      filed++; // count only a real write
+    }
   }
   return filed;
 }
@@ -226,8 +232,9 @@ function resetDomainMemory() {
     const p = join(ROOT, conv.file);
     if (!existsSync(p)) continue;
     let text = readFileSync(p, "utf8");
-    const re = new RegExp(`\\n*- \\[${conv.id}\\][\\s\\S]*?-->\\n`);
-    text = text.replace(re, "\n");
+    const nl = text.includes("\r\n") ? "\r\n" : "\n";
+    const re = new RegExp(`(?:\\r?\\n)*- \\[${conv.id}\\][\\s\\S]*?-->\\r?\\n`);
+    text = text.replace(re, nl);
     writeFileSync(p, text);
   }
 }
