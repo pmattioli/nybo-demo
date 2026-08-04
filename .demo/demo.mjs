@@ -396,15 +396,22 @@ function ship() {
   const remote = git(["remote"], true).trim();
   if (remote && hasGh()) {
     // Real path — only taken when a remote is configured and gh is installed.
-    gitOk(["push", "-u", "origin", BRANCH]);
-    try {
-      execFileSync("gh", ["pr", "create", "--fill", "--head", BRANCH, "--base", MAIN], {
-        cwd: ROOT,
-        stdio: ["ignore", "ignore", "ignore"],
-      });
-      bullet("Pushed and opened PR via gh.");
-    } catch {
-      bullet(dim("gh pr create failed — push succeeded; open the PR manually."));
+    // Report what actually happened: gitOk returns false when the push is
+    // rejected (e.g. no write access / 403), so never claim a push that didn't
+    // land, and skip the PR attempt that would only fail with "no commits".
+    const pushed = gitOk(["push", "-u", "origin", BRANCH]);
+    if (!pushed) {
+      bullet(dim("push rejected (no write access to the remote?) — commit is local only; PR skipped. Push manually once you have access, then `gh pr create`."));
+    } else {
+      try {
+        execFileSync("gh", ["pr", "create", "--fill", "--head", BRANCH, "--base", MAIN], {
+          cwd: ROOT,
+          stdio: ["ignore", "ignore", "ignore"],
+        });
+        bullet("Pushed and opened PR via gh.");
+      } catch {
+        bullet(dim("Pushed, but gh pr create failed — open the PR manually."));
+      }
     }
   } else {
     bullet(dim("No remote / gh CLI here — simulating push + PR (the commit above is real)."));
