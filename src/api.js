@@ -1,4 +1,4 @@
-// Thin wrappers over the Express task API. Response shape: { id, title, done, priority }.
+// Thin wrappers over the Express task API. Response shape: { id, title, done, priority, dueDate }.
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
@@ -7,11 +7,11 @@ export async function listTasks() {
   return res.json();
 }
 
-export async function createTask(title, priority) {
+export async function createTask(title, priority, dueDate) {
   const res = await fetch("/api/tasks", {
     method: "POST",
     headers: JSON_HEADERS,
-    body: JSON.stringify({ title, priority }),
+    body: JSON.stringify({ title, priority, dueDate }),
   });
   return res.json();
 }
