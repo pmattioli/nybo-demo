@@ -361,6 +361,65 @@ function curate() {
   gate("CURATE", "/nybo-ship");
 }
 
+// Real nybo-ship (step 4/4a) builds the PR body itself — Summary / changes /
+// testing / a fenced quality-report gauge block — instead of `gh pr create
+// --fill` (which derives the title from the branch and the body from the commit
+// list). Mirror that here so the demo's PR matches what nybo actually opens.
+const PR_TITLE = "feat(task-due-dates): optional due dates + overdue view";
+
+// Size gauge from real churn: S <200 · M 200–600 · L 600–1500 · XL >1500 LOC.
+function sizeGauge(shortstat) {
+  const ins = Number((shortstat.match(/(\d+) insertion/) || [])[1] || 0);
+  const del = Number((shortstat.match(/(\d+) deletion/) || [])[1] || 0);
+  const churn = ins + del;
+  const label = churn < 200 ? "S" : churn <= 600 ? "M" : churn <= 1500 ? "L" : "XL";
+  const emoji = churn < 200 ? "🟢" : churn <= 600 ? "🟡" : "🟡";
+  return { label, emoji };
+}
+
+function buildPrBody(nFiles, shortstat) {
+  const size = sizeGauge(shortstat);
+  return `## Summary
+- Add an optional \`dueDate\` to tasks (ISO \`YYYY-MM-DD\` or \`null\`), set at create time.
+- Surface each task's due date as a compact chip; overdue tasks render in red.
+- Add an **Overdue** sidebar view with a live count (\`dueDate < today && !done\`).
+- Server validates \`dueDate\` on \`POST\`/\`PATCH\`, rejecting malformed values with HTTP 400.
+
+## Backend Changes
+- \`server.js\`: \`dueDate\` on the task schema + \`isValidDueDate()\` validation on \`POST /api/tasks\` and \`PATCH /api/tasks/:id\` (400 on malformed).
+- \`src/api.js\`: \`createTask()\` sends \`dueDate\`.
+
+## Frontend Changes
+- \`NewTaskForm.jsx\`: \`<input type="date">\` for the due date.
+- \`TaskItem.jsx\`: due-date chip with overdue styling.
+- \`App.jsx\`: \`isOverdue()\` helper + Overdue filter and live count.
+- \`Sidebar.jsx\`: Overdue nav item.
+- \`styles.css\`: \`.due-input\`, \`.due-date\`, \`.due-date.overdue\`.
+
+## Automated Testing
+- No automated test runner is configured — 8/8 acceptance test cases verified manually (see \`docs/${FEATURE}/evidence/test-results.txt\`). Build (vite, 36 modules) and \`node --check server.js\` both pass.
+
+<!-- quality-report:start -->
+## Quality
+
+| Metric | Gauge | Value |
+|---|---|---|
+| Build | 🟢 | PASS — vite, 36 modules |
+| Syntax | 🟢 | PASS — \`node --check server.js\` |
+| Tests (acceptance) | 🟢 | 8/8 manual TCs PASS |
+| Size (LOC changed) | ${size.emoji} | ${size.label} — ${nFiles} files, ${shortstat || "n/a"} |
+| Security | 🟢 | 0 issues — \`dueDate\` validated server-side |
+| Coverage | — | n/a — no coverage tool configured |
+| Complexity | — | n/a — no linter configured |
+| Test/code ratio | 🔴 | <0.2 — no automated tests (manual only) |
+
+**Verdict:** 🟡 — ships cleanly; the only flag is the absence of an automated test gate (tracked as tech-debt in \`ROADMAP.md\`).
+<!-- quality-report:end -->
+
+---
+🤖 Generated with [Claude Code](https://claude.com/claude-code)`;
+}
+
 function ship() {
   banner("executor", "Sonnet 4.6");
   copy(join(AFTER, CHANGELOG), join(ROOT, CHANGELOG));
@@ -389,6 +448,7 @@ function ship() {
   const stat = git(["diff", "--stat", `${MAIN}..${BRANCH}`], true).trimEnd();
   const nFiles = git(["diff", "--name-only", `${MAIN}..${BRANCH}`], true)
     .trim().split("\n").filter(Boolean).length;
+  const shortstat = git(["diff", "--shortstat", `${MAIN}..${BRANCH}`], true).trim();
   bullet(`Committed ${b(sha)} on ${b(BRANCH)} (${nFiles} files).  status: ${b("shipped")}`);
 
   console.log("");
@@ -404,11 +464,12 @@ function ship() {
       bullet(dim("push rejected (no write access to the remote?) — commit is local only; PR skipped. Push manually once you have access, then `gh pr create`."));
     } else {
       try {
-        execFileSync("gh", ["pr", "create", "--fill", "--head", BRANCH, "--base", MAIN], {
-          cwd: ROOT,
-          stdio: ["ignore", "ignore", "ignore"],
-        });
-        bullet("Pushed and opened PR via gh.");
+        execFileSync(
+          "gh",
+          ["pr", "create", "--title", PR_TITLE, "--body", buildPrBody(nFiles, shortstat), "--head", BRANCH, "--base", MAIN],
+          { cwd: ROOT, stdio: ["ignore", "ignore", "ignore"] },
+        );
+        bullet("Pushed and opened PR via gh (nybo-ship quality-report body).");
       } catch {
         bullet(dim("Pushed, but gh pr create failed — open the PR manually."));
       }
