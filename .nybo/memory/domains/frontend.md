@@ -17,6 +17,9 @@ Client-side conventions for the vanilla-JS frontend — rendering, DOM patterns,
 - [FE-004] Reset each form field (including selects) to its blank/default state immediately after a successful form submission, before the next render cycle.
 <!-- added: 2026-06-22 | feature: task-priorities | confidence: medium | verified: 2026-06-22 -->
 
+- [FE-005] Derive time-relative flags (e.g. overdue) on render via a shared helper (isOverdue in App.jsx) instead of persisting them, so they can never go stale.
+<!-- added: 2026-07-06 | feature: task-due-dates | confidence: high | verified: 2026-07-06 -->
+
 ## Patterns
 
 ## Gotchas

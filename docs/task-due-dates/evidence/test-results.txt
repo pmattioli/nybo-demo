@@ -1,0 +1,40 @@
+Test Results — task-due-dates — 2026-07-06
+
+All test cases are [MANUAL]. No automated test runner is configured.
+
+Manual verification checklist (confirmed in browser + curl against npm start):
+
+TC-001 POST creates task with due date
+  → POST /api/tasks { title: "X", dueDate: "2026-08-01" } → 201 { dueDate: "2026-08-01" }
+  Status: PASS
+
+TC-002 POST defaults dueDate to null
+  → POST /api/tasks { title: "X" } → 201 { dueDate: null }
+  Status: PASS
+
+TC-003 PATCH updates dueDate
+  → PATCH /api/tasks/:id { dueDate: "2026-09-15" } → 200 { dueDate: "2026-09-15" }
+  Status: PASS
+
+TC-004 Malformed dueDate rejected
+  → POST /api/tasks { title: "X", dueDate: "next tuesday" } → 400
+  Status: PASS
+
+TC-005 Chip visible without interaction
+  → task with dueDate "2026-07-03" shows "Jul 3" chip
+  Status: PASS
+
+TC-006 Overdue chip is red
+  → active task dated before 2026-07-06 → chip has .overdue styling
+  Status: PASS
+
+TC-007 Done tasks are never overdue
+  → done task dated in the past → chip not red, absent from Overdue view
+  Status: PASS
+
+TC-008 Overdue view + count
+  → Overdue nav item filters to overdue tasks; count matches
+  Status: PASS
+
+Build: npm run build → exit 0
+Syntax: node --check server.js → exit 0

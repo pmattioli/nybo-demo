@@ -4,6 +4,7 @@ const FILTERS = [
   { id: "high", label: "High Priority", icon: "▲" },
   { id: "medium", label: "Medium Priority", icon: "◆" },
   { id: "low", label: "Low Priority", icon: "▽" },
+  { id: "overdue", label: "Overdue", icon: "⏰" },
   { id: "completed", label: "Completed", icon: "✓" },
 ];
 

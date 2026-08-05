@@ -1,7 +1,7 @@
 <!-- nybo:managed:start:tech-debt -->
 ## Tech Debt
 
-No tech debt items recorded.
+- [ ] Add `node:test` so the `dueDate` validation contract is gated in CI. _(task-due-dates · suggestions S006)_
 <!-- nybo:managed:end:tech-debt -->
 
 <!-- nybo:managed:start:known-broken -->
@@ -13,5 +13,5 @@ None recorded.
 <!-- nybo:managed:start:milestones -->
 ## Milestones
 
-_No milestones defined yet. Add to roadmap manually._
+- [ ] Inline due-date editing — PATCH already supports it. _(task-due-dates · suggestions S001)_
 <!-- nybo:managed:end:milestones -->
