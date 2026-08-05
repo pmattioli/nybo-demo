@@ -1,7 +1,7 @@
 # Domain: frontend
 
 ## Overview
-Client-side conventions for the vanilla-JS frontend — rendering, DOM patterns, and accessibility.
+Client-side conventions for the React (JSX) frontend — component structure, state management, and accessibility.
 
 ## Conventions
 
@@ -19,4 +19,12 @@ Client-side conventions for the vanilla-JS frontend — rendering, DOM patterns,
 
 ## Patterns
 
+- All mutations (add, toggle, delete, priority change) call `refresh()`, which re-fetches the full task list from the API. No local state patching or optimistic updates — the server is the source of truth.
+- Lookup maps (PRIORITY_ORDER, CYCLE, FILTER_TITLES) are module-level constants, not defined inside components. Keep pure data out of the render function.
+- Sorting is pure — `sortTasks` spreads into a new array before sorting and never mutates state.
+- Sidebar badge counts are derived via `useMemo` over the task list, not tracked as separate state.
+
 ## Gotchas
+
+- Every user action triggers a full re-fetch. This is intentionally simple — do not add optimistic updates without explicit discussion.
+- All task state lives in `App`. Child components receive data and handlers as props and own no state of their own.

@@ -1,5 +1,4 @@
-name: an-app-for
+name: task-manager
 description: |-
-  An app for tracking tasks
-
-  Stack note: it's a vainilla js web app
+  A lightweight task manager for creating, completing, and organising tasks.
+  React + Vite frontend served by an Express API with an in-memory store.
