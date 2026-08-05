@@ -1,0 +1,50 @@
+{
+  "$schema_version": "2",
+  "feature_id": "task-due-dates",
+  "tasks": [
+    {
+      "id": "T1",
+      "task_file": "docs/task-due-dates/feat/01-plan-01-server-duedate-field.md",
+      "files_touched": ["server.js"],
+      "deps": [],
+      "est_minutes": 10,
+      "interfaces_produced": [
+        { "name": "task.dueDate", "signature": "\"YYYY-MM-DD\" | null", "kind": "field" }
+      ],
+      "interfaces_consumed": []
+    },
+    {
+      "id": "T3",
+      "task_file": "docs/task-due-dates/feat/01-plan-03-styles-duedate.md",
+      "files_touched": ["src/styles.css"],
+      "deps": [],
+      "est_minutes": 5,
+      "interfaces_produced": [
+        { "name": ".due-input", "signature": "CSS class", "kind": "type" },
+        { "name": ".due-date", "signature": "CSS class", "kind": "type" },
+        { "name": ".due-date.overdue", "signature": "CSS class", "kind": "type" }
+      ],
+      "interfaces_consumed": []
+    },
+    {
+      "id": "T2",
+      "task_file": "docs/task-due-dates/feat/01-plan-02-frontend-duedate-ui.md",
+      "files_touched": [
+        "src/api.js",
+        "src/App.jsx",
+        "src/components/NewTaskForm.jsx",
+        "src/components/TaskItem.jsx",
+        "src/components/Sidebar.jsx"
+      ],
+      "deps": ["T1", "T3"],
+      "est_minutes": 20,
+      "interfaces_produced": [],
+      "interfaces_consumed": [
+        { "from": "T1", "name": "task.dueDate" },
+        { "from": "T3", "name": ".due-input" },
+        { "from": "T3", "name": ".due-date" },
+        { "from": "T3", "name": ".due-date.overdue" }
+      ]
+    }
+  ]
+}
