@@ -12,14 +12,23 @@ app.use(express.static(join(__dirname, "public")));
 // In-memory store — no database, deliberately simple.
 let nextId = 3;
 let tasks = [
-  { id: 1, title: "Try the demo app", done: true, priority: null },
-  { id: 2, title: "Implement a feature with nybo", done: false, priority: null },
+  { id: 1, title: "Try the demo app", done: true, priority: null, dueDate: null },
+  { id: 2, title: "Implement a feature with nybo", done: false, priority: "high", dueDate: "2026-07-03" },
 ];
 
 const VALID_PRIORITIES = new Set(["high", "medium", "low", null]);
 
 function isValidPriority(v) {
   return VALID_PRIORITIES.has(v === undefined ? null : v);
+}
+
+// Due date is an ISO calendar date (YYYY-MM-DD) or null. No time component —
+// tasks are due "on a day", matching the client's <input type="date">.
+const DUE_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isValidDueDate(v) {
+  if (v === undefined || v === null) return true;
+  return typeof v === "string" && DUE_DATE_RE.test(v) && !Number.isNaN(Date.parse(v));
 }
 
 app.get("/api/tasks", (_req, res) => {
@@ -33,7 +42,11 @@ app.post("/api/tasks", (req, res) => {
   if (!isValidPriority(priority)) {
     return res.status(400).json({ error: "priority must be high, medium, low, or null" });
   }
-  const task = { id: nextId++, title, done: false, priority };
+  const dueDate = req.body?.dueDate ?? null;
+  if (!isValidDueDate(dueDate)) {
+    return res.status(400).json({ error: "dueDate must be an ISO date (YYYY-MM-DD) or null" });
+  }
+  const task = { id: nextId++, title, done: false, priority, dueDate };
   tasks.push(task);
   res.status(201).json(task);
 });
@@ -48,6 +61,12 @@ app.patch("/api/tasks/:id", (req, res) => {
       return res.status(400).json({ error: "priority must be high, medium, low, or null" });
     }
     task.priority = req.body.priority;
+  }
+  if ("dueDate" in req.body) {
+    if (!isValidDueDate(req.body.dueDate)) {
+      return res.status(400).json({ error: "dueDate must be an ISO date (YYYY-MM-DD) or null" });
+    }
+    task.dueDate = req.body.dueDate ?? null;
   }
   res.json(task);
 });

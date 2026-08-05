@@ -1,0 +1,9 @@
+feature: task-due-dates
+status: shipped
+profile: code
+action_type: ADD
+created_at: "2026-07-06"
+curated_at: "2026-07-06"
+shipped_at: "2026-07-06"
+compact: true
+notes: Single atomic spec — data model, form, chip, overdue view ship together.

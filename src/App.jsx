@@ -7,6 +7,17 @@ import TaskItem from "./components/TaskItem.jsx";
 
 const PRIORITY_ORDER = { high: 0, medium: 1, low: 2, null: 3 };
 
+// Today's calendar date as YYYY-MM-DD, for comparing against task.dueDate.
+export function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+// A task is overdue when it has a due date in the past and isn't done yet.
+export function isOverdue(task) {
+  if (!task.dueDate || task.done) return false;
+  return task.dueDate < today();
+}
+
 // Done tasks sink to the bottom; within a group, sort by priority.
 function sortTasks(tasks) {
   return [...tasks].sort((a, b) => {
@@ -22,12 +33,14 @@ const FILTER_TITLES = {
   high: "High Priority",
   medium: "Medium Priority",
   low: "Low Priority",
+  overdue: "Overdue",
   completed: "Completed",
 };
 
 function matchesFilter(task, filter) {
   if (filter === "all") return true;
   if (filter === "completed") return task.done;
+  if (filter === "overdue") return isOverdue(task);
   return task.priority === filter;
 }
 
@@ -43,8 +56,8 @@ export default function App() {
     refresh();
   }, []);
 
-  async function handleAdd(title, priority) {
-    await createTask(title, priority);
+  async function handleAdd(title, priority, dueDate) {
+    await createTask(title, priority, dueDate);
     refresh();
   }
 
@@ -70,6 +83,7 @@ export default function App() {
       high: tasks.filter((t) => t.priority === "high").length,
       medium: tasks.filter((t) => t.priority === "medium").length,
       low: tasks.filter((t) => t.priority === "low").length,
+      overdue: tasks.filter(isOverdue).length,
       completed: tasks.filter((t) => t.done).length,
     }),
     [tasks],
