@@ -407,7 +407,7 @@ function buildPrBody(nFiles, shortstat) {
 | Build | 🟢 | PASS — vite, 36 modules |
 | Syntax | 🟢 | PASS — \`node --check server.js\` |
 | Tests (acceptance) | 🟢 | 8/8 manual TCs PASS |
-| Size (LOC changed) | ${size.emoji} | ${size.label} — ${nFiles} files, ${shortstat || "n/a"} |
+| Size (LOC changed) | ${size.emoji} | ${size.label} — ${shortstat || nFiles + " files"} |
 | Security | 🟢 | 0 issues — \`dueDate\` validated server-side |
 | Coverage | — | n/a — no coverage tool configured |
 | Complexity | — | n/a — no linter configured |
